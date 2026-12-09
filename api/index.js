@@ -1,5 +1,5 @@
 import crypto from "crypto";
-import express, { Express, NextFunction, Request, Response } from "express";
+import express from "express";
 import path from "path";
 import fs from "fs";
 import bcrypt from "bcryptjs";
@@ -8,7 +8,7 @@ import jwt from "jsonwebtoken";
 const JWT_SECRET = process.env.JWT_SECRET || crypto.randomBytes(32).toString("hex");
 const CATEGORIES = ["Food", "Travel", "Rent", "Study", "Entertainment", "Other"];
 
-function resolveDataDir(): string {
+function resolveDataDir() {
   if (process.env.VERCEL) {
     return path.join("/tmp", "budgetbuddy-data");
   }
@@ -26,153 +26,50 @@ function resolveDataDir(): string {
 const DATA_DIR = resolveDataDir();
 const DB_FILE = path.join(DATA_DIR, "budgetbuddy.json");
 
-interface UserRecord {
-  userId: number;
-  name: string;
-  email: string;
-  passwordHash: string;
-  college: string;
-  course: string;
-  year: string;
-  twoFactorEnabled?: boolean;
-  twoFactorMethod?: "email" | "authenticator";
-  pendingOtp?: string;
-  createdAt: string;
-}
-
-interface PrefRecord {
-  prefId: number;
-  userId: number;
-  currency: string;
-  monthStartDay: number;
-  budgetAlerts: boolean;
-  alertThreshold: number;
-  paymentReminders: boolean;
-  theme: "light" | "dark" | "system";
-}
-
-interface PlanRecord {
-  planId: number;
-  userId: number;
-  month: string;
-  income: number;
-  categories: Record<string, number>;
-}
-
-interface ExpenseRecord {
-  expenseId: number;
-  userId: number;
-  amount: number;
-  category: string;
-  expenseDate: string;
-  note: string;
-}
-
-interface ReminderRecord {
-  reminderId: number;
-  userId: number;
-  title: string;
-  amount: number;
-  dueDate: string;
-  category: string;
-  repeatType: "none" | "weekly" | "monthly";
-  status: "PENDING" | "PAID";
-}
-
-interface SplitParticipantRecord {
-  participantId: number;
-  name: string;
-  shareAmount: number;
-  settled: boolean;
-}
-
-interface SplitExpenseRecord {
-  splitId: number;
-  userId: number;
-  title: string;
-  totalAmount: number;
-  category: string;
-  splitDate: string;
-  paidBy: string;
-  participants: SplitParticipantRecord[];
-}
-
-interface SupportTicketRecord {
-  ticketId: number;
-  userId: number;
-  name: string;
-  email: string;
-  subject: string;
-  category: string;
-  message: string;
-  createdAt: string;
-}
-
-interface DbSchema {
-  nextId: number;
-  users: UserRecord[];
-  preferences: PrefRecord[];
-  plans: PlanRecord[];
-  expenses: ExpenseRecord[];
-  reminders: ReminderRecord[];
-  splits?: SplitExpenseRecord[];
-  supportTickets?: SupportTicketRecord[];
-}
-
-interface TokenPayload {
-  userId: number;
-  email?: string;
-  name?: string;
-  college?: string;
-  course?: string;
-  year?: string;
-}
-
-interface AuthedRequest extends Request {
-  userId?: number;
-}
-
-function currentMonthStr(): string {
+function currentMonthStr() {
   const now = new Date();
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
 }
 
-function normalizeMonth(m?: string): string {
-  if (m && /^\d{4}-\d{2}$/.test(m.trim())) return m.trim();
+function normalizeMonth(m) {
+  if (typeof m === "string" && /^\d{4}-\d{2}$/.test(m.trim())) return m.trim();
   return currentMonthStr();
 }
 
-function shiftMonth(monthStr: string, delta: number): string {
+function shiftMonth(monthStr, delta) {
   const [y, m] = monthStr.split("-").map(Number);
   const d = new Date(y, m - 1 + delta, 1);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 }
 
-function addDays(dateStr: string, days: number): string {
+function addDays(dateStr, days) {
   const d = new Date(`${dateStr}T00:00:00`);
   d.setDate(d.getDate() + days);
   return d.toISOString().split("T")[0];
 }
 
-function addOneMonth(dateStr: string): string {
+function addOneMonth(dateStr) {
   const d = new Date(`${dateStr}T00:00:00`);
   d.setMonth(d.getMonth() + 1);
   return d.toISOString().split("T")[0];
 }
 
-function signUserToken(user: UserRecord): string {
-  const payload: TokenPayload = {
-    userId: user.userId,
-    email: user.email,
-    name: user.name,
-    college: user.college,
-    course: user.course,
-    year: user.year,
-  };
-  return jwt.sign(payload, JWT_SECRET, { expiresIn: "24h" });
+function signUserToken(user) {
+  return jwt.sign(
+    {
+      userId: user.userId,
+      email: user.email,
+      name: user.name,
+      college: user.college,
+      course: user.course,
+      year: user.year,
+    },
+    JWT_SECRET,
+    { expiresIn: "24h" }
+  );
 }
 
-function seedUserFinancialData(db: DbSchema, userId: number): void {
+function seedUserFinancialData(db, userId) {
   const thisMonth = currentMonthStr();
   const prevMonth = shiftMonth(thisMonth, -1);
   const twoMonthsAgo = shiftMonth(thisMonth, -2);
@@ -195,7 +92,7 @@ function seedUserFinancialData(db: DbSchema, userId: number): void {
     }
   );
 
-  const sampleExpenses: Array<{ amount: number; category: string; expenseDate: string; note: string }> = [
+  const sampleExpenses = [
     { amount: 5000, category: "Rent", expenseDate: `${thisMonth}-02`, note: "Hostel room rent" },
     { amount: 1850, category: "Food", expenseDate: `${thisMonth}-04`, note: "College mess & canteen pass" },
     { amount: 620, category: "Travel", expenseDate: `${thisMonth}-05`, note: "Metro smart card recharge" },
@@ -297,12 +194,12 @@ function seedUserFinancialData(db: DbSchema, userId: number): void {
   );
 }
 
-function loadDb(): DbSchema {
+function loadDb() {
   if (!fs.existsSync(DATA_DIR)) {
     fs.mkdirSync(DATA_DIR, { recursive: true });
   }
   if (!fs.existsSync(DB_FILE)) {
-    const initial: DbSchema = {
+    const initial = {
       nextId: 1,
       users: [],
       preferences: [],
@@ -311,6 +208,7 @@ function loadDb(): DbSchema {
       reminders: [],
       splits: [],
       supportTickets: [],
+      moneyAdditions: [],
     };
     const demoUserId = initial.nextId++;
     initial.users.push({
@@ -339,20 +237,21 @@ function loadDb(): DbSchema {
     fs.writeFileSync(DB_FILE, JSON.stringify(initial, null, 2));
     return initial;
   }
-  const parsed = JSON.parse(fs.readFileSync(DB_FILE, "utf-8")) as DbSchema;
+  const parsed = JSON.parse(fs.readFileSync(DB_FILE, "utf-8"));
   if (!parsed.splits) parsed.splits = [];
   if (!parsed.supportTickets) parsed.supportTickets = [];
+  if (!parsed.moneyAdditions) parsed.moneyAdditions = [];
   return parsed;
 }
 
-function saveDb(db: DbSchema): void {
+function saveDb(db) {
   if (!fs.existsSync(DATA_DIR)) {
     fs.mkdirSync(DATA_DIR, { recursive: true });
   }
   fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 2));
 }
 
-function computeUrgency(dueDate: string, status: string): "overdue" | "soon" | "upcoming" | "paid" {
+function computeUrgency(dueDate, status) {
   if (status === "PAID") return "paid";
   const today = new Date();
   today.setHours(0, 0, 0, 0);
@@ -363,7 +262,7 @@ function computeUrgency(dueDate: string, status: string): "overdue" | "soon" | "
   return "upcoming";
 }
 
-function authMiddleware(req: AuthedRequest, res: Response, next: NextFunction): void {
+function authMiddleware(req, res, next) {
   const header = req.headers.authorization;
   if (!header || !header.startsWith("Bearer ")) {
     res.status(401).json({ message: "Unauthorized. Please log in." });
@@ -371,7 +270,7 @@ function authMiddleware(req: AuthedRequest, res: Response, next: NextFunction): 
   }
   const token = header.slice(7);
   try {
-    const payload = jwt.verify(token, JWT_SECRET) as TokenPayload;
+    const payload = jwt.verify(token, JWT_SECRET);
     const db = loadDb();
     let user = db.users.find((u) => u.userId === payload.userId);
     const normEmail = payload.email ? String(payload.email).trim().toLowerCase() : undefined;
@@ -422,17 +321,17 @@ function authMiddleware(req: AuthedRequest, res: Response, next: NextFunction): 
   }
 }
 
-export function createApiApp(): Express {
+export function createApiApp() {
   const app = express();
 
-  // Restore original /api/... path when invoked via Vercel rewrite (/api/index?__path=/api/...)
-  app.use((req: Request, _res: Response, next: NextFunction) => {
+  // Restore original path when invoked via Vercel rewrite (/api/index?__path=/api/...)
+  app.use((req, _res, next) => {
     const rawUrl = req.url || "/";
     const qIdx = rawUrl.indexOf("?");
     if (qIdx !== -1) {
       const params = new URLSearchParams(rawUrl.slice(qIdx + 1));
       const rewrittenPath = params.get("__path");
-      if (rewrittenPath && rewrittenPath.startsWith("/api/")) {
+      if (rewrittenPath && rewrittenPath.startsWith("/api")) {
         params.delete("__path");
         const qs = params.toString();
         req.url = qs ? `${rewrittenPath}?${qs}` : rewrittenPath;
@@ -446,8 +345,15 @@ export function createApiApp(): Express {
 
   app.use(express.json());
 
+  const router = express.Router();
+
+  // Health check
+  router.get("/health", (_req, res) => {
+    res.json({ ok: true, runtime: process.env.VERCEL ? "vercel" : "node" });
+  });
+
   // --- AUTH ---
-  app.post("/api/auth/register", async (req: Request, res: Response, next: NextFunction) => {
+  router.post("/auth/register", async (req, res, next) => {
     try {
       const { name, email, password, college, course, year } = req.body || {};
       if (!name || !email || !password || !college || !course || !year) {
@@ -468,7 +374,7 @@ export function createApiApp(): Express {
 
       const userId = db.nextId++;
       const passwordHash = await bcrypt.hash(String(password), 10);
-      const user: UserRecord = {
+      const user = {
         userId,
         name: String(name).trim(),
         email: normEmail,
@@ -480,7 +386,7 @@ export function createApiApp(): Express {
         twoFactorMethod: "email",
         createdAt: new Date().toISOString(),
       };
-      const prefs: PrefRecord = {
+      const prefs = {
         prefId: db.nextId++,
         userId,
         currency: "₹",
@@ -515,7 +421,7 @@ export function createApiApp(): Express {
     }
   });
 
-  app.post("/api/auth/login", async (req: Request, res: Response, next: NextFunction) => {
+  router.post("/auth/login", async (req, res, next) => {
     try {
       const { email, password, otpCode } = req.body || {};
       if (!email || !password) {
@@ -588,7 +494,7 @@ export function createApiApp(): Express {
   });
 
   // --- PROFILE, 2FA & PREFERENCES ---
-  app.get("/api/users/profile", authMiddleware, (req: AuthedRequest, res: Response) => {
+  router.get("/users/profile", authMiddleware, (req, res) => {
     const db = loadDb();
     const user = db.users.find((u) => u.userId === req.userId);
     if (!user) {
@@ -607,7 +513,7 @@ export function createApiApp(): Express {
     });
   });
 
-  app.put("/api/users/profile", authMiddleware, (req: AuthedRequest, res: Response) => {
+  router.put("/users/profile", authMiddleware, (req, res) => {
     const { name, email, college, course, year } = req.body || {};
     if (!name || !email || !college || !course || !year) {
       res.status(400).json({ message: "All profile fields are required." });
@@ -644,7 +550,7 @@ export function createApiApp(): Express {
     });
   });
 
-  app.post("/api/users/2fa/setup", authMiddleware, (req: AuthedRequest, res: Response) => {
+  router.post("/users/2fa/setup", authMiddleware, (req, res) => {
     const method = req.body?.method === "authenticator" ? "authenticator" : "email";
     const db = loadDb();
     const user = db.users.find((u) => u.userId === req.userId);
@@ -664,7 +570,7 @@ export function createApiApp(): Express {
     });
   });
 
-  app.post("/api/users/2fa/verify", authMiddleware, (req: AuthedRequest, res: Response) => {
+  router.post("/users/2fa/verify", authMiddleware, (req, res) => {
     const otpCode = String(req.body?.otpCode || "").trim();
     const db = loadDb();
     const user = db.users.find((u) => u.userId === req.userId);
@@ -691,7 +597,7 @@ export function createApiApp(): Express {
     });
   });
 
-  app.post("/api/users/2fa/disable", authMiddleware, async (req: AuthedRequest, res: Response, next: NextFunction) => {
+  router.post("/users/2fa/disable", authMiddleware, async (req, res, next) => {
     try {
       const password = String(req.body?.password || "");
       const db = loadDb();
@@ -722,7 +628,7 @@ export function createApiApp(): Express {
     }
   });
 
-  app.put("/api/users/password", authMiddleware, async (req: AuthedRequest, res: Response, next: NextFunction) => {
+  router.put("/users/password", authMiddleware, async (req, res, next) => {
     try {
       const { currentPassword, newPassword } = req.body || {};
       if (!currentPassword || !newPassword || String(newPassword).length < 6) {
@@ -743,13 +649,13 @@ export function createApiApp(): Express {
     }
   });
 
-  app.get("/api/users/preferences", authMiddleware, (req: AuthedRequest, res: Response) => {
+  router.get("/users/preferences", authMiddleware, (req, res) => {
     const db = loadDb();
     let prefs = db.preferences.find((p) => p.userId === req.userId);
     if (!prefs) {
       prefs = {
         prefId: db.nextId++,
-        userId: req.userId!,
+        userId: req.userId,
         currency: "₹",
         monthStartDay: 1,
         budgetAlerts: true,
@@ -763,14 +669,14 @@ export function createApiApp(): Express {
     res.json(prefs);
   });
 
-  app.put("/api/users/preferences", authMiddleware, (req: AuthedRequest, res: Response) => {
+  router.put("/users/preferences", authMiddleware, (req, res) => {
     const { currency, monthStartDay, budgetAlerts, alertThreshold, paymentReminders, theme } = req.body || {};
     const db = loadDb();
     let prefs = db.preferences.find((p) => p.userId === req.userId);
     if (!prefs) {
       prefs = {
         prefId: db.nextId++,
-        userId: req.userId!,
+        userId: req.userId,
         currency: "₹",
         monthStartDay: 1,
         budgetAlerts: true,
@@ -793,7 +699,7 @@ export function createApiApp(): Express {
   });
 
   // --- SUPPORT CONTACT ---
-  app.get("/api/support/tickets", authMiddleware, (req: AuthedRequest, res: Response) => {
+  router.get("/support/tickets", authMiddleware, (req, res) => {
     const db = loadDb();
     const list = (db.supportTickets || [])
       .filter((t) => t.userId === req.userId)
@@ -801,7 +707,7 @@ export function createApiApp(): Express {
     res.json(list);
   });
 
-  app.post("/api/support/contact", authMiddleware, (req: AuthedRequest, res: Response) => {
+  router.post("/support/contact", authMiddleware, (req, res) => {
     const { subject, category, message } = req.body || {};
     if (!subject || !message) {
       res.status(400).json({ message: "Subject and message are required." });
@@ -810,9 +716,9 @@ export function createApiApp(): Express {
     const db = loadDb();
     const user = db.users.find((u) => u.userId === req.userId);
     if (!db.supportTickets) db.supportTickets = [];
-    const ticket: SupportTicketRecord = {
+    const ticket = {
       ticketId: db.nextId++,
-      userId: req.userId!,
+      userId: req.userId,
       name: user?.name || "Student",
       email: user?.email || "",
       subject: String(subject).trim(),
@@ -826,11 +732,11 @@ export function createApiApp(): Express {
   });
 
   // --- PLAN ---
-  app.get("/api/plan", authMiddleware, (req: AuthedRequest, res: Response) => {
-    const month = normalizeMonth(req.query.month as string);
+  router.get("/plan", authMiddleware, (req, res) => {
+    const month = normalizeMonth(req.query.month);
     const db = loadDb();
     const plan = db.plans.find((p) => p.userId === req.userId && p.month === month);
-    const categories: Record<string, number> = {};
+    const categories = {};
     for (const c of CATEGORIES) {
       categories[c] = plan?.categories?.[c] ?? 0;
     }
@@ -844,20 +750,20 @@ export function createApiApp(): Express {
     });
   });
 
-  app.post("/api/plan", authMiddleware, (req: AuthedRequest, res: Response) => {
+  router.post("/plan", authMiddleware, (req, res) => {
     const { month, income, categories } = req.body || {};
     const normMonth = normalizeMonth(month);
     const numIncome = Math.max(0, Number(income || 0));
     const db = loadDb();
     let plan = db.plans.find((p) => p.userId === req.userId && p.month === normMonth);
-    const cleanCats: Record<string, number> = {};
+    const cleanCats = {};
     for (const c of CATEGORIES) {
       cleanCats[c] = Math.max(0, Number(categories?.[c] || 0));
     }
     if (!plan) {
       plan = {
         planId: db.nextId++,
-        userId: req.userId!,
+        userId: req.userId,
         month: normMonth,
         income: numIncome,
         categories: cleanCats,
@@ -878,18 +784,76 @@ export function createApiApp(): Express {
     });
   });
 
+  // --- QUICK ADD MONEY FOR BALANCE / INCOME / SAVINGS ---
+  router.post("/dashboard/add-money", authMiddleware, (req, res) => {
+    const { target, amount, month, note } = req.body || {};
+    const numAmount = Math.round(Number(amount) * 100) / 100;
+    if (!["balance", "income", "savings"].includes(String(target))) {
+      res.status(400).json({ message: "Target must be balance, income, or savings." });
+      return;
+    }
+    if (!numAmount || numAmount <= 0 || !Number.isFinite(numAmount)) {
+      res.status(400).json({ message: "Please enter a valid positive amount." });
+      return;
+    }
+
+    const normMonth = normalizeMonth(month);
+    const db = loadDb();
+    if (!db.moneyAdditions) db.moneyAdditions = [];
+
+    if (target === "income") {
+      let plan = db.plans.find((p) => p.userId === req.userId && p.month === normMonth);
+      if (!plan) {
+        const emptyCats = {};
+        for (const c of CATEGORIES) emptyCats[c] = 0;
+        plan = {
+          planId: db.nextId++,
+          userId: req.userId,
+          month: normMonth,
+          income: numAmount,
+          categories: emptyCats,
+        };
+        db.plans.push(plan);
+      } else {
+        plan.income = Math.round((Number(plan.income || 0) + numAmount) * 100) / 100;
+      }
+      saveDb(db);
+      res.status(201).json({
+        target: "income",
+        month: normMonth,
+        addedAmount: numAmount,
+        newIncome: plan.income,
+        note: note ? String(note).trim() : "",
+      });
+      return;
+    }
+
+    const record = {
+      additionId: db.nextId++,
+      userId: req.userId,
+      target: String(target),
+      amount: numAmount,
+      month: normMonth,
+      note: note ? String(note).trim() : "",
+      createdAt: new Date().toISOString(),
+    };
+    db.moneyAdditions.push(record);
+    saveDb(db);
+    res.status(201).json(record);
+  });
+
   // --- EXPENSES ---
-  app.get("/api/expenses", authMiddleware, (req: AuthedRequest, res: Response) => {
-    const { month, category, search } = req.query as { month?: string; category?: string; search?: string };
+  router.get("/expenses", authMiddleware, (req, res) => {
+    const { month, category, search } = req.query;
     const db = loadDb();
     let items = db.expenses.filter((e) => e.userId === req.userId);
-    if (month && /^\d{4}-\d{2}$/.test(month)) {
+    if (typeof month === "string" && /^\d{4}-\d{2}$/.test(month)) {
       items = items.filter((e) => e.expenseDate.startsWith(month));
     }
-    if (category) {
+    if (typeof category === "string" && category) {
       items = items.filter((e) => e.category.toLowerCase() === category.toLowerCase());
     }
-    if (search) {
+    if (typeof search === "string" && search) {
       const q = search.toLowerCase();
       items = items.filter((e) => e.note.toLowerCase().includes(q) || e.category.toLowerCase().includes(q));
     }
@@ -897,7 +861,7 @@ export function createApiApp(): Express {
     res.json(items);
   });
 
-  app.post("/api/expenses", authMiddleware, (req: AuthedRequest, res: Response) => {
+  router.post("/expenses", authMiddleware, (req, res) => {
     const { amount, category, expenseDate, note } = req.body || {};
     const numAmount = Number(amount);
     if (!numAmount || numAmount <= 0 || !category || !expenseDate) {
@@ -905,9 +869,9 @@ export function createApiApp(): Express {
       return;
     }
     const db = loadDb();
-    const record: ExpenseRecord = {
+    const record = {
       expenseId: db.nextId++,
-      userId: req.userId!,
+      userId: req.userId,
       amount: Math.round(numAmount * 100) / 100,
       category: String(category).trim(),
       expenseDate: String(expenseDate).trim(),
@@ -918,7 +882,7 @@ export function createApiApp(): Express {
     res.status(201).json(record);
   });
 
-  app.put("/api/expenses/:id", authMiddleware, (req: AuthedRequest, res: Response) => {
+  router.put("/expenses/:id", authMiddleware, (req, res) => {
     const id = Number(req.params.id);
     const { amount, category, expenseDate, note } = req.body || {};
     const db = loadDb();
@@ -940,7 +904,7 @@ export function createApiApp(): Express {
     res.json(item);
   });
 
-  app.delete("/api/expenses/:id", authMiddleware, (req: AuthedRequest, res: Response) => {
+  router.delete("/expenses/:id", authMiddleware, (req, res) => {
     const id = Number(req.params.id);
     const db = loadDb();
     const idx = db.expenses.findIndex((e) => e.expenseId === id && e.userId === req.userId);
@@ -954,23 +918,40 @@ export function createApiApp(): Express {
   });
 
   // --- DASHBOARD SUMMARY ---
-  app.get("/api/dashboard/summary", authMiddleware, (req: AuthedRequest, res: Response) => {
-    const month = normalizeMonth(req.query.month as string);
+  router.get("/dashboard/summary", authMiddleware, (req, res) => {
+    const month = normalizeMonth(req.query.month);
     const db = loadDb();
     const userPlans = db.plans.filter((p) => p.userId === req.userId);
     const userExpenses = db.expenses
       .filter((e) => e.userId === req.userId)
       .sort((a, b) => b.expenseDate.localeCompare(a.expenseDate) || b.expenseId - a.expenseId);
+    const userAdditions = (db.moneyAdditions || []).filter((a) => a.userId === req.userId);
+
+    const balanceAdded = Math.round(
+      userAdditions
+        .filter((a) => a.target === "balance")
+        .reduce((sum, a) => sum + Number(a.amount || 0), 0) * 100
+    ) / 100;
+    const allSavingsAdded = Math.round(
+      userAdditions
+        .filter((a) => a.target === "savings")
+        .reduce((sum, a) => sum + Number(a.amount || 0), 0) * 100
+    ) / 100;
+    const monthSavingsAdded = Math.round(
+      userAdditions
+        .filter((a) => a.target === "savings" && a.month === month)
+        .reduce((sum, a) => sum + Number(a.amount || 0), 0) * 100
+    ) / 100;
 
     const totalAllIncome = userPlans.reduce((sum, p) => sum + Number(p.income || 0), 0);
     const totalAllExpenses = userExpenses.reduce((sum, e) => sum + Number(e.amount || 0), 0);
-    const totalBalance = Math.round((totalAllIncome - totalAllExpenses) * 100) / 100;
+    const totalBalance = Math.round((totalAllIncome + balanceAdded + allSavingsAdded - totalAllExpenses) * 100) / 100;
 
     const currentPlan = userPlans.find((p) => p.month === month);
     const monthlyIncome = currentPlan ? Number(currentPlan.income || 0) : 0;
     const monthExpenses = userExpenses.filter((e) => e.expenseDate.startsWith(month));
     const monthlyExpenses = Math.round(monthExpenses.reduce((sum, e) => sum + Number(e.amount || 0), 0) * 100) / 100;
-    const savings = Math.round((monthlyIncome - monthlyExpenses) * 100) / 100;
+    const savings = Math.round((monthlyIncome - monthlyExpenses + monthSavingsAdded) * 100) / 100;
     const totalBudgetLimit = currentPlan
       ? Object.values(currentPlan.categories).reduce((a, b) => a + Number(b || 0), 0)
       : 0;
@@ -985,7 +966,7 @@ export function createApiApp(): Express {
       monthlyTrend.push({ month: mStr, total: Math.round(total * 100) / 100 });
     }
 
-    const categoryBreakdown: Record<string, number> = {};
+    const categoryBreakdown = {};
     for (const c of CATEGORIES) categoryBreakdown[c] = 0;
     for (const e of monthExpenses) {
       categoryBreakdown[e.category] = Math.round(((categoryBreakdown[e.category] || 0) + e.amount) * 100) / 100;
@@ -1004,6 +985,8 @@ export function createApiApp(): Express {
       monthlyIncome,
       monthlyExpenses,
       savings,
+      balanceAdded,
+      savingsAdded: monthSavingsAdded,
       totalBudgetLimit,
       budgetUsedPercent,
       monthlyTrend,
@@ -1014,15 +997,15 @@ export function createApiApp(): Express {
   });
 
   // --- PROGRESS ---
-  app.get("/api/progress", authMiddleware, (req: AuthedRequest, res: Response) => {
-    const month = normalizeMonth(req.query.month as string);
+  router.get("/progress", authMiddleware, (req, res) => {
+    const month = normalizeMonth(req.query.month);
     const db = loadDb();
     const prefs = db.preferences.find((p) => p.userId === req.userId);
     const alertThreshold = prefs?.alertThreshold ?? 80;
     const plan = db.plans.find((p) => p.userId === req.userId && p.month === month);
     const monthExpenses = db.expenses.filter((e) => e.userId === req.userId && e.expenseDate.startsWith(month));
 
-    const spentByCat: Record<string, number> = {};
+    const spentByCat = {};
     for (const e of monthExpenses) {
       spentByCat[e.category] = (spentByCat[e.category] || 0) + e.amount;
     }
@@ -1036,7 +1019,7 @@ export function createApiApp(): Express {
       totalBudget += budgetLimit;
       const remaining = Math.round((budgetLimit - spent) * 100) / 100;
       const percentage = budgetLimit > 0 ? Math.round((spent / budgetLimit) * 1000) / 10 : spent > 0 ? 100 : 0;
-      let status: "normal" | "warning" | "over" = "normal";
+      let status = "normal";
       if ((budgetLimit > 0 && spent > budgetLimit) || (budgetLimit === 0 && spent > 0)) {
         status = "over";
       } else if (percentage >= alertThreshold) {
@@ -1059,15 +1042,15 @@ export function createApiApp(): Express {
   });
 
   // --- NEXT MONTH SUGGESTION ---
-  app.get("/api/suggestion", authMiddleware, (req: AuthedRequest, res: Response) => {
-    const currentMonth = normalizeMonth(req.query.month as string);
+  router.get("/suggestion", authMiddleware, (req, res) => {
+    const currentMonth = normalizeMonth(req.query.month);
     const nextMonth = shiftMonth(currentMonth, 1);
     const db = loadDb();
     const currentPlan = db.plans.find((p) => p.userId === req.userId && p.month === currentMonth);
     const userExpenses = db.expenses.filter((e) => e.userId === req.userId);
 
-    const byMonthCat: Record<string, Record<string, number>> = {};
-    const currentSpentMap: Record<string, number> = {};
+    const byMonthCat = {};
+    const currentSpentMap = {};
     for (const e of userExpenses) {
       const m = e.expenseDate.slice(0, 7);
       byMonthCat[m] = byMonthCat[m] || {};
@@ -1101,16 +1084,16 @@ export function createApiApp(): Express {
     });
   });
 
-  app.post("/api/suggestion/accept", authMiddleware, (req: AuthedRequest, res: Response) => {
+  router.post("/suggestion/accept", authMiddleware, (req, res) => {
     const { month, income, categories } = req.body || {};
     const normMonth = normalizeMonth(month);
     const numIncome = Math.max(0, Number(income || 0));
     const db = loadDb();
     let plan = db.plans.find((p) => p.userId === req.userId && p.month === normMonth);
-    const cleanCats: Record<string, number> = {};
+    const cleanCats = {};
     for (const c of CATEGORIES) cleanCats[c] = Math.max(0, Number(categories?.[c] || 0));
     if (!plan) {
-      plan = { planId: db.nextId++, userId: req.userId!, month: normMonth, income: numIncome, categories: cleanCats };
+      plan = { planId: db.nextId++, userId: req.userId, month: normMonth, income: numIncome, categories: cleanCats };
       db.plans.push(plan);
     } else {
       plan.income = numIncome;
@@ -1122,7 +1105,7 @@ export function createApiApp(): Express {
   });
 
   // --- REMINDERS ---
-  app.get("/api/reminders", authMiddleware, (req: AuthedRequest, res: Response) => {
+  router.get("/reminders", authMiddleware, (req, res) => {
     const db = loadDb();
     const list = db.reminders
       .filter((r) => r.userId === req.userId)
@@ -1131,7 +1114,7 @@ export function createApiApp(): Express {
     res.json(list);
   });
 
-  app.post("/api/reminders", authMiddleware, (req: AuthedRequest, res: Response) => {
+  router.post("/reminders", authMiddleware, (req, res) => {
     const { title, amount, dueDate, category, repeatType, status } = req.body || {};
     const numAmount = Number(amount);
     if (!title || !numAmount || numAmount <= 0 || !dueDate || !category) {
@@ -1139,9 +1122,9 @@ export function createApiApp(): Express {
       return;
     }
     const db = loadDb();
-    const record: ReminderRecord = {
+    const record = {
       reminderId: db.nextId++,
-      userId: req.userId!,
+      userId: req.userId,
       title: String(title).trim(),
       amount: Math.round(numAmount * 100) / 100,
       dueDate: String(dueDate).trim(),
@@ -1154,7 +1137,7 @@ export function createApiApp(): Express {
     res.status(201).json({ ...record, urgency: computeUrgency(record.dueDate, record.status) });
   });
 
-  app.put("/api/reminders/:id", authMiddleware, (req: AuthedRequest, res: Response) => {
+  router.put("/reminders/:id", authMiddleware, (req, res) => {
     const id = Number(req.params.id);
     const { title, amount, dueDate, category, repeatType, status } = req.body || {};
     const db = loadDb();
@@ -1173,7 +1156,7 @@ export function createApiApp(): Express {
     res.json({ ...r, urgency: computeUrgency(r.dueDate, r.status) });
   });
 
-  app.delete("/api/reminders/:id", authMiddleware, (req: AuthedRequest, res: Response) => {
+  router.delete("/reminders/:id", authMiddleware, (req, res) => {
     const id = Number(req.params.id);
     const db = loadDb();
     const idx = db.reminders.findIndex((x) => x.reminderId === id && x.userId === req.userId);
@@ -1186,7 +1169,7 @@ export function createApiApp(): Express {
     res.json({ message: "Reminder deleted successfully." });
   });
 
-  app.put("/api/reminders/:id/paid", authMiddleware, (req: AuthedRequest, res: Response) => {
+  router.put("/reminders/:id/paid", authMiddleware, (req, res) => {
     const id = Number(req.params.id);
     const createExpense = Boolean(req.body?.createExpense);
     const db = loadDb();
@@ -1199,7 +1182,7 @@ export function createApiApp(): Express {
     if (createExpense) {
       db.expenses.push({
         expenseId: db.nextId++,
-        userId: req.userId!,
+        userId: req.userId,
         amount: r.amount,
         category: r.category,
         expenseDate: new Date().toISOString().split("T")[0],
@@ -1209,7 +1192,7 @@ export function createApiApp(): Express {
     if (r.repeatType === "weekly" || r.repeatType === "monthly") {
       db.reminders.push({
         reminderId: db.nextId++,
-        userId: req.userId!,
+        userId: req.userId,
         title: r.title,
         amount: r.amount,
         dueDate: r.repeatType === "weekly" ? addDays(r.dueDate, 7) : addOneMonth(r.dueDate),
@@ -1223,7 +1206,7 @@ export function createApiApp(): Express {
   });
 
   // --- SPLIT EXPENSES (SHARED PAYMENTS) ---
-  app.get("/api/splits", authMiddleware, (req: AuthedRequest, res: Response) => {
+  router.get("/splits", authMiddleware, (req, res) => {
     const db = loadDb();
     const list = (db.splits || [])
       .filter((s) => s.userId === req.userId)
@@ -1231,7 +1214,7 @@ export function createApiApp(): Express {
     res.json(list);
   });
 
-  app.post("/api/splits", authMiddleware, (req: AuthedRequest, res: Response) => {
+  router.post("/splits", authMiddleware, (req, res) => {
     const { title, totalAmount, category, splitDate, paidBy, splitMode, participants } = req.body || {};
     const numTotal = Number(totalAmount);
     if (!title || !numTotal || numTotal <= 0 || !category || !splitDate || !Array.isArray(participants) || participants.length === 0) {
@@ -1244,26 +1227,24 @@ export function createApiApp(): Express {
     const payerName = String(paidBy || "Me").trim();
     const equalShare = Math.round((numTotal / participants.length) * 100) / 100;
 
-    const mappedParticipants: SplitParticipantRecord[] = participants.map(
-      (p: { name: string; shareAmount?: number; settled?: boolean }) => {
-        const pName = String(p.name || "").trim();
-        const share =
-          splitMode === "custom" && p.shareAmount != null
-            ? Math.round(Number(p.shareAmount) * 100) / 100
-            : equalShare;
-        const isPayer = pName.toLowerCase() === payerName.toLowerCase();
-        return {
-          participantId: db.nextId++,
-          name: pName,
-          shareAmount: share,
-          settled: p.settled !== undefined ? Boolean(p.settled) : isPayer,
-        };
-      }
-    );
+    const mappedParticipants = participants.map((p) => {
+      const pName = String(p.name || "").trim();
+      const share =
+        splitMode === "custom" && p.shareAmount != null
+          ? Math.round(Number(p.shareAmount) * 100) / 100
+          : equalShare;
+      const isPayer = pName.toLowerCase() === payerName.toLowerCase();
+      return {
+        participantId: db.nextId++,
+        name: pName,
+        shareAmount: share,
+        settled: p.settled !== undefined ? Boolean(p.settled) : isPayer,
+      };
+    });
 
-    const record: SplitExpenseRecord = {
+    const record = {
       splitId: db.nextId++,
-      userId: req.userId!,
+      userId: req.userId,
       title: String(title).trim(),
       totalAmount: Math.round(numTotal * 100) / 100,
       category: String(category).trim(),
@@ -1276,7 +1257,7 @@ export function createApiApp(): Express {
     res.status(201).json(record);
   });
 
-  app.put("/api/splits/:splitId/settle/:participantId", authMiddleware, (req: AuthedRequest, res: Response) => {
+  router.put("/splits/:splitId/settle/:participantId", authMiddleware, (req, res) => {
     const splitId = Number(req.params.splitId);
     const participantId = Number(req.params.participantId);
     const db = loadDb();
@@ -1295,7 +1276,7 @@ export function createApiApp(): Express {
     res.json(split);
   });
 
-  app.delete("/api/splits/:id", authMiddleware, (req: AuthedRequest, res: Response) => {
+  router.delete("/splits/:id", authMiddleware, (req, res) => {
     const id = Number(req.params.id);
     const db = loadDb();
     const idx = (db.splits || []).findIndex((s) => s.splitId === id && s.userId === req.userId);
@@ -1303,14 +1284,14 @@ export function createApiApp(): Express {
       res.status(404).json({ message: "Shared expense not found." });
       return;
     }
-    db.splits!.splice(idx, 1);
+    db.splits.splice(idx, 1);
     saveDb(db);
     res.json({ message: "Shared expense deleted successfully." });
   });
 
   // --- NOTIFICATIONS (MONTHLY SUMMARY + BUDGET WARNINGS + REMINDERS) ---
-  app.get("/api/notifications", authMiddleware, (req: AuthedRequest, res: Response) => {
-    const month = normalizeMonth(req.query.month as string);
+  router.get("/notifications", authMiddleware, (req, res) => {
+    const month = normalizeMonth(req.query.month);
     const db = loadDb();
     const prefs = db.preferences.find((p) => p.userId === req.userId);
     const currency = prefs?.currency || "₹";
@@ -1318,18 +1299,11 @@ export function createApiApp(): Express {
     const budgetAlerts = prefs?.budgetAlerts !== false;
     const paymentReminders = prefs?.paymentReminders !== false;
 
-    const notifications: Array<{
-      id: string;
-      kind: "summary" | "budget" | "reminder";
-      severity: "danger" | "warning" | "info";
-      title: string;
-      message: string;
-      targetPage: string;
-    }> = [];
+    const notifications = [];
 
     const plan = db.plans.find((p) => p.userId === req.userId && p.month === month);
     const monthExpenses = db.expenses.filter((e) => e.userId === req.userId && e.expenseDate.startsWith(month));
-    const spentByCat: Record<string, number> = {};
+    const spentByCat = {};
     let totalSpent = 0;
     for (const e of monthExpenses) {
       spentByCat[e.category] = (spentByCat[e.category] || 0) + e.amount;
@@ -1423,11 +1397,15 @@ export function createApiApp(): Express {
     res.json(notifications);
   });
 
-  app.use("/api", (_req: Request, res: Response) => {
+  // Mount under both /api and / so Vercel rewrites work regardless of path prefix handling
+  app.use("/api", router);
+  app.use("/", router);
+
+  app.use("/api", (_req, res) => {
     res.status(404).json({ message: "API endpoint not found." });
   });
 
-  app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+  app.use((err, _req, res, _next) => {
     console.error("API error:", err);
     res.status(500).json({ message: "Internal server error. Please try again." });
   });

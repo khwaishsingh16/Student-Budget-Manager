@@ -103,6 +103,8 @@ export interface DashboardSummary {
   monthlyIncome: number;
   monthlyExpenses: number;
   savings: number;
+  balanceAdded?: number;
+  savingsAdded?: number;
   totalBudgetLimit: number;
   budgetUsedPercent: number;
   monthlyTrend: { month: string; total: number }[];

@@ -50,6 +50,7 @@ export default function App() {
     applyDocumentTheme((localStorage.getItem("bb_theme") as ThemeMode) || "system")
   );
   const [themeTick, setThemeTick] = useState(0);
+  const [refreshTick, setRefreshTick] = useState(0);
   const [selectedMonth, setSelectedMonth] = useState(currentMonth());
 
   // Sync authenticated profile & preferences from backend on mount so login profile == settings profile
@@ -81,7 +82,7 @@ export default function App() {
     )
       .then(setNotifications)
       .catch(() => {});
-  }, [route, selectedMonth, user, prefs]);
+  }, [route, selectedMonth, user, prefs, refreshTick]);
 
   // Apply theme & listen to system color scheme changes
   useEffect(() => {
@@ -216,6 +217,7 @@ export default function App() {
           currency={prefs.currency}
           themeTick={themeTick}
           onNavigate={navigate}
+          onDataChange={() => setRefreshTick((t) => t + 1)}
           onUnauthorized={handleUnauthorized}
         />
       )}
