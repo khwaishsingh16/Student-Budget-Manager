@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Log Spending | Budget Buddy</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="js/api.js"></script>
+  <script src="js/theme.js"></script>
+  <script src="js/auth.js"></script>
+</head>
+<body>
+  <div id="sidebarOverlay" class="sidebar-overlay"></div>
+  <div class="app-shell">
+    <aside id="appSidebar" class="sidebar">
+      <div>
+        <div class="sidebar-brand">
+          <span class="brand-mark"><i data-lucide="wallet"></i></span>
+          <div class="sidebar-brand-text">
+            <span class="brand-name">Budget Buddy</span>
+            <span class="brand-tag">Your friendly student money companion</span>
+          </div>
+        </div>
+        <nav class="sidebar-nav">
+          <a class="nav-link" data-page="dashboard.html" href="dashboard.html"><i data-lucide="layout-dashboard" width="18"></i>Dashboard</a>
+          <a class="nav-link" data-page="plan.html" href="plan.html"><i data-lucide="calendar-check" width="18"></i>Monthly Plan</a>
+          <a class="nav-link" data-page="spending.html" href="spending.html"><i data-lucide="receipt" width="18"></i>Log Spending</a>
+          <a class="nav-link" data-page="split.html" href="split.html"><i data-lucide="users" width="18"></i>Split Expenses</a>
+          <a class="nav-link" data-page="progress.html" href="progress.html"><i data-lucide="bar-chart-3" width="18"></i>Budget Progress</a>
+          <a class="nav-link" data-page="next-month.html" href="next-month.html"><i data-lucide="sparkles" width="18"></i>Next Month</a>
+          <a class="nav-link" data-page="reminders.html" href="reminders.html"><i data-lucide="bell" width="18"></i>Reminders</a>
+          <a class="nav-link" data-page="settings.html" href="settings.html"><i data-lucide="settings" width="18"></i>Settings</a>
+        </nav>
+      </div>
+      <div class="sidebar-footer">
+        <div class="user-mini">
+          <div id="sidebarUserName" class="user-mini-name">Student</div>
+          <div id="sidebarUserMeta" class="user-mini-meta">Campus Account</div>
+        </div>
+        <button id="logoutBtn" type="button" class="btn btn-outline btn-sm" style="color:var(--sidebar-text);border-color:var(--sidebar-active);width:100%;">
+          <i data-lucide="log-out" width="16"></i>Logout
+        </button>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="mobileMenuBtn" class="menu-toggle" type="button" aria-label="Open menu"><i data-lucide="menu"></i></button>
+          <h1 class="topbar-title">Log Spending</h1>
+        </div>
+        <div class="topbar-right">
+          <button class="icon-btn" type="button" data-theme-toggle aria-label="Toggle theme"><i data-lucide="moon" data-theme-icon></i></button>
+        </div>
+      </header>
+
+      <main class="page-content stack-lg">
+        <div id="spendingAlert" class="alert hidden"></div>
+
+        <!-- Add / Edit Expense Form -->
+        <section class="card">
+          <div class="card-header">
+            <h2 id="expenseFormTitle" class="card-title">Add New Expense</h2>
+            <button id="cancelEditBtn" type="button" class="btn btn-outline btn-sm hidden">Cancel Edit</button>
+          </div>
+          <form id="expenseForm" class="form-grid">
+            <input id="editingId" type="hidden" />
+            <div class="form-group">
+              <label class="form-label" for="expAmount">Amount</label>
+              <input class="form-input tabular-nums" id="expAmount" type="number" step="0.01" min="0.01" placeholder="120.00" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="expCategory">Category</label>
+              <select class="form-select" id="expCategory" required>
+                <option value="Food">Food</option>
+                <option value="Travel">Travel</option>
+                <option value="Rent">Rent</option>
+                <option value="Study">Study</option>
+                <option value="Entertainment">Entertainment</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="expDate">Date</label>
+              <input class="form-input" id="expDate" type="date" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="expNote">Note</label>
+              <input class="form-input" id="expNote" type="text" placeholder="Canteen lunch, metro card, etc." />
+            </div>
+            <div class="form-group full" style="flex-direction:row;justify-content:flex-end;">
+              <button id="expenseSubmitBtn" type="submit" class="btn btn-primary">
+                <i data-lucide="plus" width="17"></i>Add Expense
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <!-- Filter & Table -->
+        <section class="card">
+          <div class="card-header" style="flex-wrap:wrap;">
+            <h2 class="card-title">Expense History</h2>
+            <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+              <input id="filterMonth" class="form-input" type="month" style="width:auto;" aria-label="Filter by month" />
+              <select id="filterCategory" class="form-select" style="width:auto;" aria-label="Filter by category">
+                <option value="">All Categories</option>
+                <option value="Food">Food</option>
+                <option value="Travel">Travel</option>
+                <option value="Rent">Rent</option>
+                <option value="Study">Study</option>
+                <option value="Entertainment">Entertainment</option>
+                <option value="Other">Other</option>
+              </select>
+              <input id="filterSearch" class="form-input" type="search" placeholder="Search notes..." style="width:200px;" />
+            </div>
+          </div>
+          <div id="expensesTableWrap" class="loading-box">Loading expenses...</div>
+        </section>
+      </main>
+
+      <footer class="site-footer">
+        Budget Buddy — Your friendly student money companion
+      </footer>
+    </div>
+  </div>
+
+  <!-- Confirmation Dialog -->
+  <div id="deleteModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <h3 style="margin-bottom:8px;">Delete Expense</h3>
+      <p class="text-muted">Are you sure you want to delete this expense record? This cannot be undone.</p>
+      <div class="modal-actions">
+        <button id="cancelDeleteBtn" type="button" class="btn btn-outline btn-sm">Cancel</button>
+        <button id="confirmDeleteBtn" type="button" class="btn btn-danger btn-sm">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/spending.js"></script>
+</body>
+</html>

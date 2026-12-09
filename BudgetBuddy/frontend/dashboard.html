@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard | Budget Buddy</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/theme.js"></script>
+  <script src="js/auth.js"></script>
+</head>
+<body>
+  <div id="sidebarOverlay" class="sidebar-overlay"></div>
+  <div class="app-shell">
+    <aside id="appSidebar" class="sidebar">
+      <div>
+        <div class="sidebar-brand">
+          <span class="brand-mark"><i data-lucide="wallet"></i></span>
+          <div class="sidebar-brand-text">
+            <span class="brand-name">Budget Buddy</span>
+            <span class="brand-tag">Your friendly student money companion</span>
+          </div>
+        </div>
+        <nav class="sidebar-nav">
+          <a class="nav-link" data-page="dashboard.html" href="dashboard.html"><i data-lucide="layout-dashboard" width="18"></i>Dashboard</a>
+          <a class="nav-link" data-page="plan.html" href="plan.html"><i data-lucide="calendar-check" width="18"></i>Monthly Plan</a>
+          <a class="nav-link" data-page="spending.html" href="spending.html"><i data-lucide="receipt" width="18"></i>Log Spending</a>
+          <a class="nav-link" data-page="split.html" href="split.html"><i data-lucide="users" width="18"></i>Split Expenses</a>
+          <a class="nav-link" data-page="progress.html" href="progress.html"><i data-lucide="bar-chart-3" width="18"></i>Budget Progress</a>
+          <a class="nav-link" data-page="next-month.html" href="next-month.html"><i data-lucide="sparkles" width="18"></i>Next Month</a>
+          <a class="nav-link" data-page="reminders.html" href="reminders.html"><i data-lucide="bell" width="18"></i>Reminders</a>
+          <a class="nav-link" data-page="settings.html" href="settings.html"><i data-lucide="settings" width="18"></i>Settings</a>
+        </nav>
+      </div>
+      <div class="sidebar-footer">
+        <div class="user-mini">
+          <div id="sidebarUserName" class="user-mini-name">Student</div>
+          <div id="sidebarUserMeta" class="user-mini-meta">Campus Account</div>
+        </div>
+        <button id="logoutBtn" type="button" class="btn btn-outline btn-sm" style="color:var(--sidebar-text);border-color:var(--sidebar-active);width:100%;">
+          <i data-lucide="log-out" width="16"></i>Logout
+        </button>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="mobileMenuBtn" class="menu-toggle" type="button" aria-label="Open menu">
+            <i data-lucide="menu"></i>
+          </button>
+          <h1 class="topbar-title">Dashboard</h1>
+        </div>
+        <div class="topbar-right">
+          <input id="dashMonth" class="form-input" type="month" style="width:auto;" aria-label="Select month" />
+          <button class="icon-btn" type="button" data-theme-toggle aria-label="Toggle theme">
+            <i data-lucide="moon" data-theme-icon></i>
+          </button>
+        </div>
+      </header>
+
+      <main class="page-content stack-lg">
+        <div id="dashAlert" class="alert hidden"></div>
+
+        <!-- Quick Actions -->
+        <div style="display:flex;flex-wrap:wrap;gap:10px;">
+          <a href="spending.html" class="btn btn-primary"><i data-lucide="plus" width="17"></i>Add Expense</a>
+          <a href="plan.html" class="btn btn-outline"><i data-lucide="sliders-horizontal" width="17"></i>Set Monthly Plan</a>
+          <a href="reminders.html" class="btn btn-outline"><i data-lucide="bell-plus" width="17"></i>Add Reminder</a>
+        </div>
+
+        <!-- 4 Summary Cards -->
+        <section class="grid-4">
+          <div class="card">
+            <div class="stat-label">Total Balance</div>
+            <div id="statBalance" class="stat-value tabular-nums">--</div>
+            <div class="stat-sub">All saved income minus expenses</div>
+          </div>
+          <div class="card">
+            <div class="stat-label">Monthly Income</div>
+            <div id="statIncome" class="stat-value tabular-nums text-income">--</div>
+            <div id="statMonthLabel" class="stat-sub">Selected month plan</div>
+          </div>
+          <div class="card">
+            <div class="stat-label">Monthly Expenses</div>
+            <div id="statExpenses" class="stat-value tabular-nums text-expense">--</div>
+            <div class="stat-sub">Logged spending this month</div>
+          </div>
+          <div class="card">
+            <div class="stat-label">Savings</div>
+            <div id="statSavings" class="stat-value tabular-nums text-primary">--</div>
+            <div class="stat-sub">Monthly income minus expenses</div>
+          </div>
+        </section>
+
+        <!-- Budget Used Progress Bar -->
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">Monthly Budget Used</h2>
+            <span id="budgetUsedText" class="tabular-nums text-muted">0%</span>
+          </div>
+          <div class="progress-track">
+            <div id="budgetUsedBar" class="progress-fill" style="width:0%;"></div>
+          </div>
+          <p id="budgetUsedHint" class="stat-sub" style="margin-top:10px;"></p>
+        </section>
+
+        <!-- Charts -->
+        <section class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">Monthly Expense Trend</h2>
+            </div>
+            <div class="chart-box">
+              <canvas id="monthlyBarChart"></canvas>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">Spending by Category</h2>
+            </div>
+            <div class="chart-box">
+              <canvas id="categoryPieChart"></canvas>
+            </div>
+            <div id="categoryPercentList" class="category-pct-list"></div>
+          </div>
+        </section>
+
+        <!-- Recent Transactions & Upcoming Payments -->
+        <section class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">Last 5 Transactions</h2>
+              <a href="spending.html" class="btn btn-outline btn-sm">View All</a>
+            </div>
+            <div id="recentTransactionsWrap" class="loading-box">Loading transactions...</div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">Next 3 Upcoming Payments</h2>
+              <a href="reminders.html" class="btn btn-outline btn-sm">Manage</a>
+            </div>
+            <div id="upcomingPaymentsWrap" class="loading-box">Loading reminders...</div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="site-footer">
+        Budget Buddy — Your friendly student money companion
+      </footer>
+    </div>
+  </div>
+
+  <script src="js/dashboard.js"></script>
+</body>
+</html>

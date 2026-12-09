@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Split Expenses | Budget Buddy</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="js/api.js"></script>
+  <script src="js/theme.js"></script>
+  <script src="js/auth.js"></script>
+</head>
+<body>
+  <div id="sidebarOverlay" class="sidebar-overlay"></div>
+  <div class="app-shell">
+    <aside id="appSidebar" class="sidebar">
+      <div>
+        <div class="sidebar-brand">
+          <span class="brand-mark"><i data-lucide="wallet"></i></span>
+          <div class="sidebar-brand-text">
+            <span class="brand-name">Budget Buddy</span>
+            <span class="brand-tag">Your friendly student money companion</span>
+          </div>
+        </div>
+        <nav class="sidebar-nav">
+          <a class="nav-link" data-page="dashboard.html" href="dashboard.html"><i data-lucide="layout-dashboard" width="18"></i>Dashboard</a>
+          <a class="nav-link" data-page="plan.html" href="plan.html"><i data-lucide="calendar-check" width="18"></i>Monthly Plan</a>
+          <a class="nav-link" data-page="spending.html" href="spending.html"><i data-lucide="receipt" width="18"></i>Log Spending</a>
+          <a class="nav-link" data-page="split.html" href="split.html"><i data-lucide="users" width="18"></i>Split Expenses</a>
+          <a class="nav-link" data-page="progress.html" href="progress.html"><i data-lucide="bar-chart-3" width="18"></i>Budget Progress</a>
+          <a class="nav-link" data-page="next-month.html" href="next-month.html"><i data-lucide="sparkles" width="18"></i>Next Month</a>
+          <a class="nav-link" data-page="reminders.html" href="reminders.html"><i data-lucide="bell" width="18"></i>Reminders</a>
+          <a class="nav-link" data-page="settings.html" href="settings.html"><i data-lucide="settings" width="18"></i>Settings</a>
+        </nav>
+      </div>
+      <div class="sidebar-footer">
+        <div class="user-mini">
+          <div id="sidebarUserName" class="user-mini-name">Student</div>
+          <div id="sidebarUserMeta" class="user-mini-meta">Campus Account</div>
+        </div>
+        <button id="logoutBtn" type="button" class="btn btn-outline btn-sm" style="color:var(--sidebar-text);border-color:var(--sidebar-active);width:100%;">
+          <i data-lucide="log-out" width="16"></i>Logout
+        </button>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="mobileMenuBtn" class="menu-toggle" type="button" aria-label="Open menu"><i data-lucide="menu"></i></button>
+          <h1 class="topbar-title">Split Expenses</h1>
+        </div>
+        <div class="topbar-right">
+          <button class="icon-btn" type="button" data-theme-toggle aria-label="Toggle theme"><i data-lucide="moon" data-theme-icon></i></button>
+        </div>
+      </header>
+
+      <main class="page-content stack-lg">
+        <div id="splitAlert" class="alert hidden"></div>
+
+        <!-- 4 Summary Cards -->
+        <section class="grid-4">
+          <div class="card">
+            <div class="stat-label">Total Shared Bills</div>
+            <div id="splitStatTotal" class="stat-value tabular-nums">--</div>
+            <div class="stat-sub">All group expenses logged</div>
+          </div>
+          <div class="card">
+            <div class="stat-label">Owed to You</div>
+            <div id="splitStatOwedToYou" class="stat-value tabular-nums text-income">--</div>
+            <div class="stat-sub">Unsettled friend shares you paid</div>
+          </div>
+          <div class="card">
+            <div class="stat-label">You Owe Friends</div>
+            <div id="splitStatYouOwe" class="stat-value tabular-nums text-expense">--</div>
+            <div class="stat-sub">Pending bills paid by friends</div>
+          </div>
+          <div class="card">
+            <div class="stat-label">Net Shared Balance</div>
+            <div id="splitStatNet" class="stat-value tabular-nums text-primary">--</div>
+            <div class="stat-sub">Owed to you minus what you owe</div>
+          </div>
+        </section>
+
+        <!-- Create Shared Expense Form -->
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">Create Shared Payment</h2>
+          </div>
+          <form id="splitForm" class="form-grid">
+            <div class="form-group">
+              <label class="form-label" for="splitTitle">Bill Title</label>
+              <input class="form-input" id="splitTitle" type="text" placeholder="Hostel Pizza Night / Shared Cab" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="splitTotal">Total Amount</label>
+              <input class="form-input tabular-nums" id="splitTotal" type="number" step="0.01" min="0.01" placeholder="600.00" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="splitCategory">Category</label>
+              <select class="form-select" id="splitCategory" required>
+                <option value="Food">Food</option>
+                <option value="Travel">Travel</option>
+                <option value="Rent">Rent</option>
+                <option value="Study">Study</option>
+                <option value="Entertainment">Entertainment</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="splitDate">Date</label>
+              <input class="form-input" id="splitDate" type="date" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="splitPaidBy">Paid By</label>
+              <select class="form-select" id="splitPaidBy">
+                <option value="You">You</option>
+                <option value="Friend">A Friend (First Participant)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="splitMode">Split Method</label>
+              <select class="form-select" id="splitMode">
+                <option value="equal">Equal Split</option>
+                <option value="custom">Custom Amounts</option>
+              </select>
+            </div>
+
+            <div class="form-group full">
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+                <label class="form-label" style="margin:0;">Participants (including You)</label>
+                <button id="addParticipantBtn" type="button" class="btn btn-outline btn-sm">
+                  <i data-lucide="user-plus" width="15"></i>Add Friend
+                </button>
+              </div>
+              <div id="participantsContainer" class="stack-lg" style="gap:10px;"></div>
+            </div>
+
+            <div class="form-group full" style="flex-direction:row;justify-content:flex-end;">
+              <button type="submit" class="btn btn-primary">
+                <i data-lucide="users" width="17"></i>Save Split Expense
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <!-- Shared Bills List -->
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">Shared Bills & Settlements</h2>
+          </div>
+          <div id="splitsListWrap" class="loading-box">Loading shared expenses...</div>
+        </section>
+      </main>
+
+      <footer class="site-footer">
+        Budget Buddy — Your friendly student money companion
+      </footer>
+    </div>
+  </div>
+
+  <script src="js/split.js"></script>
+</body>
+</html>

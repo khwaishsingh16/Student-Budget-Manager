@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Register | Budget Buddy</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="js/api.js"></script>
+  <script src="js/theme.js"></script>
+</head>
+<body class="auth-page">
+  <header class="auth-header">
+    <a href="index.html" style="display:flex;align-items:center;gap:10px;color:var(--text);font-weight:700;">
+      <span class="theme-logo-frame" style="padding:4px 8px;border-radius:10px;width:64px;height:38px;">
+        <img class="theme-logo-light" src="/assets/aistudio/Budget_Buddy_Growth_Logo_d49eeb4d.png" alt="Budget Buddy" style="max-height:30px;" />
+        <img class="theme-logo-dark" src="/assets/aistudio/Budget_Buddy_Finance_Owl_Logo_13872736.png" alt="Budget Buddy" style="max-height:30px;" />
+      </span>
+      <span class="brand-title">Budget Buddy</span>
+    </a>
+    <button class="icon-btn" type="button" data-theme-toggle aria-label="Toggle theme">
+      <i data-lucide="moon" data-theme-icon></i>
+    </button>
+  </header>
+
+  <main class="auth-container">
+    <section class="card auth-card">
+      <div class="theme-logo-frame" style="max-width:240px;margin:0 auto 16px;padding:8px;">
+        <img class="theme-logo-light" src="/assets/aistudio/Budget_Buddy_Growth_Logo_d49eeb4d.png" alt="Budget Buddy" style="max-height:110px;" />
+        <img class="theme-logo-dark" src="/assets/aistudio/Budget_Buddy_Finance_Owl_Logo_13872736.png" alt="Budget Buddy" style="max-height:110px;" />
+      </div>
+      <h1 style="font-size:1.55rem;margin-bottom:4px;text-align:center;">Create Your Student Account</h1>
+      <p class="text-muted" style="margin-bottom:20px;text-align:center;">Budget Buddy — Your friendly student money companion</p>
+
+      <div id="registerAlert" class="alert hidden"></div>
+
+      <form id="registerForm" class="form-grid" novalidate>
+        <div class="form-group full">
+          <label class="form-label" for="name">Full Name</label>
+          <input class="form-input" id="name" type="text" placeholder="Aarav Sharma" required />
+        </div>
+
+        <div class="form-group full">
+          <label class="form-label" for="email">College Email</label>
+          <input class="form-input" id="email" type="email" placeholder="aarav@college.edu" required />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="password">Password</label>
+          <input class="form-input" id="password" type="password" placeholder="Min. 6 characters" required />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="confirmPassword">Confirm Password</label>
+          <input class="form-input" id="confirmPassword" type="password" placeholder="Repeat password" required />
+        </div>
+
+        <div class="form-group full">
+          <label class="form-label" for="college">College / University</label>
+          <input class="form-input" id="college" type="text" placeholder="GLA University" required />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="course">Course</label>
+          <input class="form-input" id="course" type="text" placeholder="B.Tech CSE" required />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="year">Year</label>
+          <select class="form-select" id="year" required>
+            <option value="">Select year</option>
+            <option value="1st Year">1st Year</option>
+            <option value="2nd Year">2nd Year</option>
+            <option value="3rd Year">3rd Year</option>
+            <option value="4th Year">4th Year</option>
+            <option value="Postgraduate">Postgraduate</option>
+          </select>
+        </div>
+
+        <div class="form-group full" style="margin-top:6px;">
+          <button id="registerSubmitBtn" type="submit" class="btn btn-primary" style="width:100%;">
+            Create Account
+          </button>
+        </div>
+      </form>
+
+      <p class="text-muted" style="text-align:center;margin-top:16px;font-size:0.9rem;">
+        Already have an account? <a href="login.html">Log in here</a>
+      </p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    Budget Buddy — Your friendly student money companion
+  </footer>
+
+  <script src="js/register.js"></script>
+</body>
+</html>

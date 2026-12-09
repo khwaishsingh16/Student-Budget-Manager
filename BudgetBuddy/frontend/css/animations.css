@@ -1,0 +1,153 @@
+/* =============================================================
+   Budget Buddy - Splash & Motion Animations
+   Respects prefers-reduced-motion
+   ============================================================= */
+
+.splash-hero {
+  position: relative;
+  min-height: calc(100vh - 68px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 40px 20px;
+  overflow: hidden;
+  background: linear-gradient(
+    135deg,
+    var(--splash-grad-1) 0%,
+    var(--splash-grad-2) 50%,
+    var(--splash-grad-3) 100%
+  );
+  background-size: 200% 200%;
+  animation: gradientShift 10s ease infinite;
+}
+
+.splash-content {
+  position: relative;
+  z-index: 2;
+  max-width: 660px;
+}
+
+.splash-logo-wrap {
+  width: 84px;
+  height: 84px;
+  margin: 0 auto 20px;
+  border-radius: 22px;
+  background-color: var(--primary);
+  color: var(--on-primary);
+  display: grid;
+  place-items: center;
+  box-shadow: var(--card-hover-shadow);
+  animation: popScaleIn 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.splash-title {
+  font-size: clamp(2.5rem, 5vw, 4rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin-bottom: 12px;
+  animation: fadeSlideUp 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.splash-tagline {
+  font-size: clamp(1.05rem, 2vw, 1.3rem);
+  color: var(--text-muted);
+  min-height: 2rem;
+  margin-bottom: 30px;
+}
+
+.start-btn {
+  padding: 15px 40px;
+  font-size: 1.1rem;
+  border-radius: 14px;
+  animation: pulseStart 2.2s ease-in-out infinite;
+}
+
+/* Floating Money Background Elements */
+.floating-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.float-item {
+  position: absolute;
+  color: var(--primary);
+  opacity: 0.22;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-weight: 800;
+  user-select: none;
+  animation: floatDrift 7s ease-in-out infinite;
+}
+
+.float-item.coin-1 { top: 14%; left: 10%; font-size: 2.4rem; animation-delay: 0s; }
+.float-item.coin-2 { top: 22%; right: 14%; font-size: 2.8rem; animation-delay: 1.2s; }
+.float-item.coin-3 { bottom: 20%; left: 16%; font-size: 2.1rem; animation-delay: 2.1s; }
+.float-item.coin-4 { bottom: 18%; right: 12%; font-size: 2.5rem; animation-delay: 0.7s; }
+.float-item.piggy-1 { top: 55%; left: 7%; animation-delay: 1.5s; }
+.float-item.piggy-2 { top: 45%; right: 8%; animation-delay: 2.6s; }
+
+/* Page Exit Transition */
+body.page-leaving {
+  opacity: 0;
+  transform: scale(0.99);
+  transition: opacity 0.32s ease, transform 0.32s ease;
+}
+
+/* Scroll Reveal Cards */
+.reveal-card {
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 0.55s ease, transform 0.55s ease, box-shadow 0.3s ease;
+}
+
+.reveal-card.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@keyframes gradientShift {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+@keyframes popScaleIn {
+  0% { opacity: 0; transform: scale(0.7); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes fadeSlideUp {
+  0% { opacity: 0; transform: translateY(18px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes floatDrift {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-22px) rotate(8deg); }
+}
+
+@keyframes pulseStart {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 var(--primary-soft); }
+  50% { transform: scale(1.04); box-shadow: 0 0 0 14px transparent; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .splash-hero,
+  .splash-logo-wrap,
+  .splash-title,
+  .start-btn,
+  .float-item {
+    animation: none !important;
+  }
+  .reveal-card {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  * {
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Settings | Budget Buddy</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="js/api.js"></script>
+  <script src="js/theme.js"></script>
+  <script src="js/auth.js"></script>
+</head>
+<body>
+  <div id="sidebarOverlay" class="sidebar-overlay"></div>
+  <div class="app-shell">
+    <aside id="appSidebar" class="sidebar">
+      <div>
+        <div class="sidebar-brand">
+          <span class="brand-mark"><i data-lucide="wallet"></i></span>
+          <div class="sidebar-brand-text">
+            <span class="brand-name">Budget Buddy</span>
+            <span class="brand-tag">Your friendly student money companion</span>
+          </div>
+        </div>
+        <nav class="sidebar-nav">
+          <a class="nav-link" data-page="dashboard.html" href="dashboard.html"><i data-lucide="layout-dashboard" width="18"></i>Dashboard</a>
+          <a class="nav-link" data-page="plan.html" href="plan.html"><i data-lucide="calendar-check" width="18"></i>Monthly Plan</a>
+          <a class="nav-link" data-page="spending.html" href="spending.html"><i data-lucide="receipt" width="18"></i>Log Spending</a>
+          <a class="nav-link" data-page="split.html" href="split.html"><i data-lucide="users" width="18"></i>Split Expenses</a>
+          <a class="nav-link" data-page="progress.html" href="progress.html"><i data-lucide="bar-chart-3" width="18"></i>Budget Progress</a>
+          <a class="nav-link" data-page="next-month.html" href="next-month.html"><i data-lucide="sparkles" width="18"></i>Next Month</a>
+          <a class="nav-link" data-page="reminders.html" href="reminders.html"><i data-lucide="bell" width="18"></i>Reminders</a>
+          <a class="nav-link" data-page="settings.html" href="settings.html"><i data-lucide="settings" width="18"></i>Settings</a>
+        </nav>
+      </div>
+      <div class="sidebar-footer">
+        <div class="user-mini">
+          <div id="sidebarUserName" class="user-mini-name">Student</div>
+          <div id="sidebarUserMeta" class="user-mini-meta">Campus Account</div>
+        </div>
+        <button id="logoutBtn" type="button" class="btn btn-outline btn-sm" style="color:var(--sidebar-text);border-color:var(--sidebar-active);width:100%;">
+          <i data-lucide="log-out" width="16"></i>Logout
+        </button>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="mobileMenuBtn" class="menu-toggle" type="button" aria-label="Open menu"><i data-lucide="menu"></i></button>
+          <h1 class="topbar-title">Settings</h1>
+        </div>
+        <div class="topbar-right">
+          <button class="icon-btn" type="button" data-theme-toggle aria-label="Toggle theme"><i data-lucide="moon" data-theme-icon></i></button>
+        </div>
+      </header>
+
+      <main class="page-content stack-lg">
+        <div id="settingsAlert" class="alert hidden"></div>
+
+        <div class="tabs" style="flex-wrap:wrap;">
+          <button id="tabProfileBtn" type="button" class="tab-btn active">Profile</button>
+          <button id="tabPrefsBtn" type="button" class="tab-btn">Preferences</button>
+          <button id="tabSecurityBtn" type="button" class="tab-btn">Security (2FA)</button>
+          <button id="tabSupportBtn" type="button" class="tab-btn">Support</button>
+        </div>
+
+        <!-- Profile Tab -->
+        <section id="profilePanel" class="stack-lg">
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">Student Profile</h2>
+            </div>
+            <form id="profileForm" class="form-grid">
+              <div class="form-group">
+                <label class="form-label" for="profName">Full Name</label>
+                <input class="form-input" id="profName" type="text" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="profEmail">Email</label>
+                <input class="form-input" id="profEmail" type="email" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="profCollege">College</label>
+                <input class="form-input" id="profCollege" type="text" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="profCourse">Course</label>
+                <input class="form-input" id="profCourse" type="text" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="profYear">Year</label>
+                <select class="form-select" id="profYear" required>
+                  <option value="1st Year">1st Year</option>
+                  <option value="2nd Year">2nd Year</option>
+                  <option value="3rd Year">3rd Year</option>
+                  <option value="4th Year">4th Year</option>
+                  <option value="Postgraduate">Postgraduate</option>
+                </select>
+              </div>
+              <div class="form-group full" style="flex-direction:row;justify-content:flex-end;">
+                <button type="submit" class="btn btn-primary">Save Profile</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">Change Password</h2>
+            </div>
+            <form id="passwordForm" class="form-grid">
+              <div class="form-group">
+                <label class="form-label" for="currPwd">Current Password</label>
+                <input class="form-input" id="currPwd" type="password" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="newPwd">New Password</label>
+                <input class="form-input" id="newPwd" type="password" minlength="6" required />
+              </div>
+              <div class="form-group full" style="flex-direction:row;justify-content:flex-end;">
+                <button type="submit" class="btn btn-outline">Update Password</button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <!-- Preferences Tab -->
+        <section id="prefsPanel" class="card hidden">
+          <div class="card-header">
+            <h2 class="card-title">App Preferences</h2>
+          </div>
+          <form id="prefsForm" class="form-grid">
+            <div class="form-group">
+              <label class="form-label" for="prefTheme">Theme</label>
+              <select class="form-select" id="prefTheme">
+                <option value="system">System Default</option>
+                <option value="light">Light (Emerald Finance)</option>
+                <option value="dark">Dark (Midnight Blue & Orange)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="prefCurrency">Currency Symbol</label>
+              <input class="form-input" id="prefCurrency" type="text" maxlength="5" value="₹" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="prefStartDay">Month Start Day (1–28)</label>
+              <input class="form-input tabular-nums" id="prefStartDay" type="number" min="1" max="28" value="1" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="prefThreshold">Alert Threshold (%)</label>
+              <input class="form-input tabular-nums" id="prefThreshold" type="number" min="50" max="100" value="80" required />
+            </div>
+            <div class="form-group">
+              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin-top:8px;">
+                <input id="prefBudgetAlerts" type="checkbox" checked />
+                <span>Enable Budget Alerts</span>
+              </label>
+            </div>
+            <div class="form-group">
+              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin-top:8px;">
+                <input id="prefPaymentReminders" type="checkbox" checked />
+                <span>Enable Payment Reminders</span>
+              </label>
+            </div>
+            <div class="form-group full" style="flex-direction:row;justify-content:flex-end;">
+              <button type="submit" class="btn btn-primary">Save Preferences</button>
+            </div>
+          </form>
+        </section>
+
+        <!-- Security (2FA) Tab -->
+        <section id="securityPanel" class="card hidden stack-lg">
+          <div class="card-header">
+            <h2 class="card-title">Two-Factor Authentication (2FA)</h2>
+            <span id="twoFaStatusBadge" class="notif-chip warning">Disabled</span>
+          </div>
+          <p class="text-muted" style="font-size:0.9rem;">
+            Protect your Budget Buddy account with an extra 6-digit verification code during sign-in.
+          </p>
+          <div id="twoFaSetupBox" class="form-grid">
+            <div class="form-group">
+              <label class="form-label" for="twoFaMethod">Verification Method</label>
+              <select class="form-select" id="twoFaMethod">
+                <option value="email">Email One-Time Passcode (OTP)</option>
+                <option value="authenticator">Authenticator App (TOTP)</option>
+              </select>
+            </div>
+            <div class="form-group" style="justify-content:flex-end;">
+              <button id="twoFaSetupBtn" type="button" class="btn btn-primary">Send Verification Code</button>
+            </div>
+          </div>
+          <div id="twoFaVerifyBox" class="hidden form-grid" style="padding:14px;border:1px solid var(--border);border-radius:12px;background:var(--surface-alt);">
+            <div class="form-group full">
+              <div id="twoFaCodeHint" class="text-primary" style="font-weight:700;font-size:0.88rem;"></div>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="twoFaOtpInput">Enter 6-Digit Code</label>
+              <input class="form-input tabular-nums" id="twoFaOtpInput" type="text" maxlength="6" placeholder="123456" />
+            </div>
+            <div class="form-group" style="justify-content:flex-end;">
+              <button id="twoFaVerifyBtn" type="button" class="btn btn-primary">Verify & Enable 2FA</button>
+            </div>
+          </div>
+          <div id="twoFaDisableBox" class="hidden form-grid">
+            <div class="form-group">
+              <label class="form-label" for="twoFaDisablePwd">Confirm Password to Disable 2FA</label>
+              <input class="form-input" id="twoFaDisablePwd" type="password" placeholder="Enter your password" />
+            </div>
+            <div class="form-group" style="justify-content:flex-end;">
+              <button id="twoFaDisableBtn" type="button" class="btn btn-danger">Disable 2FA</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Support Tab -->
+        <section id="supportPanel" class="stack-lg hidden">
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">Help Center</h2>
+            </div>
+            <div class="form-group" style="margin-bottom:14px;">
+              <input class="form-input" id="helpSearchInput" type="search" placeholder="Search help guides (budget, 2FA, split expenses, reminders)..." />
+            </div>
+            <div id="helpGuidesGrid" class="grid-2"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">Frequently Asked Questions (FAQs)</h2>
+            </div>
+            <div id="faqList" class="stack-lg" style="gap:10px;"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">Contact Us</h2>
+            </div>
+            <form id="contactSupportForm" class="form-grid">
+              <div class="form-group">
+                <label class="form-label" for="supportSubject">Subject</label>
+                <input class="form-input" id="supportSubject" type="text" placeholder="e.g., Question about budget alerts" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="supportCategory">Topic</label>
+                <select class="form-select" id="supportCategory">
+                  <option value="General">General Inquiry</option>
+                  <option value="Account & 2FA">Account & 2FA</option>
+                  <option value="Budgets & Expenses">Budgets & Expenses</option>
+                  <option value="Split Expenses">Split Expenses</option>
+                  <option value="Bug Report">Bug Report</option>
+                </select>
+              </div>
+              <div class="form-group full">
+                <label class="form-label" for="supportMessage">Message</label>
+                <textarea class="form-input" id="supportMessage" rows="3" placeholder="Tell us how our student support team can help..." required></textarea>
+              </div>
+              <div class="form-group full" style="flex-direction:row;justify-content:flex-end;">
+                <button type="submit" class="btn btn-primary">Send Support Message</button>
+              </div>
+            </form>
+            <div id="supportTicketsList" style="margin-top:16px;"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">About Us</h2>
+            </div>
+            <p class="text-muted" style="line-height:1.65;">
+              <strong>Budget Buddy</strong> — Your friendly student money companion — was built to help college students plan monthly allowances, track campus spending, split hostel &amp; group bills fairly, and avoid missed fee deadlines with clear, jargon-free insights.
+            </p>
+          </div>
+        </section>
+      </main>
+
+      <footer class="site-footer">
+        Budget Buddy — Your friendly student money companion
+      </footer>
+    </div>
+  </div>
+
+  <script src="js/settings.js"></script>
+</body>
+</html>
